@@ -79,16 +79,19 @@ def get_args(argv):
     # train
     p_learn = sub.add_parser("train", parents=[parent], help="Learn per-layer steering vectors from a FLEURS split")
     p_learn.add_argument("--max-files", type=int, default=config.DEFAULT_TRAIN_EXAMPLES)
+    p_learn.add_argument("--max-attempts", type=int, default=None, help="Stop after trying this many training clips (default: no limit)")
     p_learn.add_argument("--steer", choices=["decoder", "encoder", "both"], default="decoder", help="Which part of the model to train steering vectors for (default: decoder)")
 
     # second pass train
     p_learn = sub.add_parser("second-pass-train", parents=[parent], help="Learns on top of steered model outputs")
     p_learn.add_argument("--max-files", type=int, default=config.DEFAULT_TRAIN_EXAMPLES)
+    p_learn.add_argument("--max-attempts", type=int, default=None, help="Stop after trying this many training clips (default: no limit)")
 
     # find-sigma
     p_infer = sub.add_parser("search-sigma", parents=[parent], help="Grid search sigmas")
     p_infer.add_argument("--layers-to-steer", nargs="+", type=int, default=list(range(32)), help="Layers to steer (default: all layers)")
     p_infer.add_argument("-o", "--output-csv", type=Path, required=True)
+    p_infer.add_argument("--max-eval-files", type=int, default=None, help="Evaluate on a fixed random sample of this many clips (default: whole split)")
     p_infer.add_argument("--steer", choices=["decoder", "encoder", "both"], default="decoder", help="Which part of the model to steer (default: decoder)")
     p_infer.add_argument("--sigmas", nargs="+", type=float, default=None, help="Sigma values to search over (default: 0.1 0.2 0.3 0.4 0.5)")
     p_infer.add_argument(
@@ -102,6 +105,7 @@ def get_args(argv):
     p_infer = sub.add_parser("infer", parents=[parent], help="Inference and evaluate with steering vectors")
     p_infer.add_argument("--layers-to-steer", nargs="+", type=int, default=list(range(32)), help="Layers to steer (default: all layers)")
     p_infer.add_argument("-o", "--output-csv", type=Path, required=True)
+    p_infer.add_argument("--max-eval-files", type=int, default=None, help="Evaluate on a fixed random sample of this many clips (default: whole split)")
     p_infer.add_argument("--steer", choices=["decoder", "encoder", "both"], default="decoder", help="Which part of the model to steer (default: decoder)")
     p_infer.add_argument("--tune-sigma", action="store_true", help="Tune sigma on FLEURS validation before test inference")
     p_infer.add_argument("--sigmas", nargs="+", type=float, choices=config.SIGMA_GRID, default=list(config.SIGMA_GRID), help="Validation sigma grid")
@@ -151,6 +155,7 @@ def main(argv=None):
             seed=args.seed,
             cache_dir=args.cache_dir,
             steer=args.steer,
+            max_attempts=args.max_attempts,
         )
         save_weights_npz(dec_weights, args.vector, enc_weights=enc_weights)
         reverse_vector_save_path = args.vector.with_stem("reverse_" + args.vector.stem)
@@ -173,6 +178,7 @@ def main(argv=None):
             max_files=args.max_files,
             seed=args.seed,
             cache_dir=args.cache_dir,
+            max_attempts=args.max_attempts,
         )
         vector_save_path = args.vector.with_stem(list(args.src_lang)[0] +"_ft_" + args.vector.stem)
         save_weights_npz(new_weights, vector_save_path)
@@ -196,6 +202,8 @@ def main(argv=None):
             layers_to_steer=list(args.layers_to_steer),
             cache_dir=args.cache_dir,
             enc_steer_weights=enc_weights,
+            max_files=args.max_eval_files,
+            seed=args.seed,
             search_sigmas=search_sigmas,
         )
         args.output_csv.parent.mkdir(parents=True, exist_ok=True)
@@ -239,6 +247,8 @@ def main(argv=None):
                 layers_to_steer=list(args.layers_to_steer),
                 cache_dir=args.cache_dir,
                 enc_steer_weights=enc_weights,
+                max_files=args.max_eval_files,
+                seed=args.seed,
                 search_sigmas=sigma_keys,
             )
             best_sigma, validation_score = select_best_sigma(
@@ -262,6 +272,8 @@ def main(argv=None):
             layers_to_steer=list(args.layers_to_steer),
             cache_dir=args.cache_dir,
             enc_steer_weights=enc_weights,
+            max_files=args.max_eval_files,
+            seed=args.seed,
         )
         args.output_csv.parent.mkdir(parents=True, exist_ok=True)
         df.to_csv(args.output_csv, index=False, escapechar='\\')

@@ -19,3 +19,11 @@ FLEURS_MAP = {
     "gu_in":      {"whisper": "gu", "glotscript": "Gujr", "iso": "guj", "charsiu": "guj"},
     "kk_kz":      {"whisper": "kk", "glotscript": "Cyrl", "iso": "kaz", "charsiu": "kaz"},
 }
+
+# Languages used by the Farsi cyrillization experiment. The Cyrillic direction
+# is the difference between Serbian-in-Cyrillic and Serbian-in-Latin
+# activations, so Serbian is the only source language it needs.
+FLEURS_MAP_NEW = {
+    "sr_rs":      FLEURS_MAP["sr_rs"],
+    "fa_ir":      {"whisper": "fa", "glotscript": "Arab", "iso": "fas", "charsiu": "fas"},
+}

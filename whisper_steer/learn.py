@@ -129,6 +129,7 @@ def gather_means_pairwise(
     filter_threshold=1.0 - config.EDIT_DISTANCE_THRESHOLD["script_confusion"],
     steer_weights=None,
     steer_config=None,
+    max_attempts=None,
 ):
     """Collect paired (src, tgt) activation means for the same audio under two prompts.
 
@@ -148,8 +149,10 @@ def gather_means_pairwise(
     accepted = 0
 
     with tqdm(total=max_files) as pbar:
-        for item in ds:
+        for attempt, item in enumerate(ds):
             if accepted >= max_files:
+                break
+            if max_attempts is not None and attempt >= max_attempts:
                 break
 
             audio = fleurs_audio_path(item, lang, "train", cache_dir)
@@ -190,6 +193,13 @@ def gather_means_pairwise(
             pbar.set_postfix_str(f"S:{pred_src[:12]} | T:{pred_tgt[:12]}")
             pbar.update(1)
 
+    if accepted == 0:
+        raise RuntimeError(
+            f"No {lang} training clip passed the script filter. "
+            "Try a larger model or more attempts."
+        )
+    if accepted < max_files:
+        print(f"[warn] only {accepted} of {max_files} {lang} clips passed the script filter")
     return np.stack(means_src, 0), np.stack(means_tgt, 0)
 
 
@@ -218,6 +228,7 @@ def train_from_fleurs(
     seed,
     cache_dir,
     steer="decoder",
+    max_attempts=None,
 ):
     assert len(src_lang) == 1 and len(tgt_lang) == 1 and src_lang[0] == tgt_lang[0]
     lang = src_lang[0]
@@ -236,6 +247,7 @@ def train_from_fleurs(
             cache_dir=cache_dir,
             script_filter_src=src_filter,
             script_filter_tgt=tgt_filter,
+            max_attempts=max_attempts,
         )
         dec_weights = train(method, means_src, means_tgt)
         dec_reverse = train(method, means_tgt, means_src)
@@ -276,6 +288,7 @@ def train_from_fleurs_with_steering(
     max_files,
     seed,
     cache_dir,
+    max_attempts=None,
 ):
     assert len(src_lang) == 1 and len(tgt_lang) == 1 and src_lang[0] == tgt_lang[0]
     lang = src_lang[0]
@@ -301,5 +314,6 @@ def train_from_fleurs_with_steering(
         filter_threshold=filter_threshold,
         steer_weights=steer_weights,
         steer_config=steer_config,
+        max_attempts=max_attempts,
     )
     return train(method, means_src, means_tgt)

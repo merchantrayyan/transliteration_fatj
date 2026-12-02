@@ -8,14 +8,16 @@ from .hooks import MLPTimeAverager, LayerwiseSteer
 from .metrics import chinese_traditional_accuracy, chinese_simplified_accuracy, serbian_latin_accuracy, serbian_cyrillic_accuracy, romanization_accuracy, japanese_romanization_accuracy, cyrillization_accuracy, cyrillization_accuracy_japanese
 from .backend import get_adapter
 from .config import DEVICE, STEER_CONFIGS
-from .data import fleurs_audio_path, load_fleurs_split
-from .language_codes import FLEURS_MAP
+from .data import fleurs_audio_path, limit_files, load_fleurs_split
+from .language_codes import FLEURS_MAP, FLEURS_MAP_NEW
+
+_LANGUAGES = {**FLEURS_MAP, **FLEURS_MAP_NEW}
 
 def _fleurs_lang_to_whisper_lang(fleurs_lang):
-    return FLEURS_MAP.get(fleurs_lang, {}).get("whisper")
+    return _LANGUAGES.get(fleurs_lang, {}).get("whisper")
 
 def _fleurs_lang_to_isocode(fleurs_lang):
-    return FLEURS_MAP.get(fleurs_lang, {}).get("iso")
+    return _LANGUAGES.get(fleurs_lang, {}).get("iso")
 
 @torch.no_grad()
 def collect_means_and_text(model, audio, fleurs_lang, initial_prompt, pool_config, backend_config, which="decoder"):
@@ -34,11 +36,11 @@ def collect_means_and_text(model, audio, fleurs_lang, initial_prompt, pool_confi
 
 
 @torch.no_grad()
-def evaluate(model, steer_weights, src_lang, tgt_lang, tgt_prompt, tgt_script, steer_config, pool_config, backend_config, layers_to_steer, cache_dir, enc_steer_weights=None):
+def evaluate(model, steer_weights, src_lang, tgt_lang, tgt_prompt, tgt_script, steer_config, pool_config, backend_config, layers_to_steer, cache_dir, enc_steer_weights=None, max_files=None, seed=42):
     if tgt_prompt == "":
         tgt_prompt = None
     adapter = get_adapter(backend_config)
-    ds = load_fleurs_split(src_lang, "test", cache_dir)
+    ds = limit_files(load_fleurs_split(src_lang, "test", cache_dir), max_files, seed)
     results = []
     with tqdm(ds) as pbar:
         for item in pbar:
@@ -107,11 +109,11 @@ def select_best_sigma(results, sigmas, metric, selection="mean"):
     return sigmas[best_index], float(scores.iloc[best_index])
 
 @torch.no_grad()
-def find_best_sigma(model, steer_weights, src_lang, tgt_lang, tgt_prompt, tgt_script, pool_config, backend_config, layers_to_steer, cache_dir, enc_steer_weights=None, search_sigmas=None):
+def find_best_sigma(model, steer_weights, src_lang, tgt_lang, tgt_prompt, tgt_script, pool_config, backend_config, layers_to_steer, cache_dir, enc_steer_weights=None, search_sigmas=None, max_files=None, seed=42):
     if tgt_prompt == "":
         tgt_prompt = None
     adapter = get_adapter(backend_config)
-    ds = load_fleurs_split(src_lang, "validation", cache_dir)
+    ds = limit_files(load_fleurs_split(src_lang, "validation", cache_dir), max_files, seed)
     results = []
     metric_fns = list(_METRIC_FNS)
     if src_lang == "ja_jp":

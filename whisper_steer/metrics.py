@@ -18,12 +18,12 @@ import opencc
 @lru_cache(maxsize=1)
 def _get_opencc_t2s() -> opencc.OpenCC:
     """Get an OpenCC traditional to simplified converter (cached)."""
-    return opencc.OpenCC('t2s.json')
+    return opencc.OpenCC('t2s')
 
 @lru_cache(maxsize=1)
 def _get_opencc_s2t() -> opencc.OpenCC:
     """Get an OpenCC simplified to traditional converter (cached)."""
-    return opencc.OpenCC('s2t.json')
+    return opencc.OpenCC('s2t')
 
 def to_simplified_chinese(text: str) -> str:
     """Convert Traditional/mixed Chinese text to Simplified Chinese.

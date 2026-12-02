@@ -4,12 +4,25 @@ from pathlib import Path
 
 
 def load_fleurs_split(language, split, cache_dir=None):
-    """Load FLEURS while retaining its original downloaded audio bytes."""
+    """Load one FLEURS split while retaining its original audio bytes.
+
+    Reading the split's parquet files directly matters on small machines:
+    naming only the config would download all three splits (about 4 GB).
+    """
     from datasets import Audio, load_dataset
 
     cache_kwargs = {"cache_dir": str(cache_dir)} if cache_dir is not None else {}
-    dataset = load_dataset("google/fleurs", language, split=split, **cache_kwargs)
+    files = f"hf://datasets/google/fleurs/parquet-data/{language}/{split}-*.parquet"
+    # The split is named in data_files, so each language/split caches separately.
+    dataset = load_dataset("parquet", data_files={split: files}, split=split, **cache_kwargs)
     return dataset.cast_column("audio", Audio(decode=False))
+
+
+def limit_files(dataset, max_files, seed):
+    """Keep a fixed random sample of max_files rows, or everything if None."""
+    if max_files is None or max_files >= len(dataset):
+        return dataset
+    return dataset.shuffle(seed=seed).select(range(max_files))
 
 
 def fleurs_audio_path(item, language, split, cache_dir=None) -> str:
