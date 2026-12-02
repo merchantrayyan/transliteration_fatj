@@ -15,6 +15,8 @@ from icu import Transliterator
 
 import opencc
 
+from .tajik import farsi_to_tajik
+
 @lru_cache(maxsize=1)
 def _get_opencc_t2s() -> opencc.OpenCC:
     """Get an OpenCC traditional to simplified converter (cached)."""
@@ -71,9 +73,14 @@ def normalize_cyrillic(s):
     s = regex.sub(r"[^\p{IsCyrillic}0-9]+", "", s)
     return s
 
+def cyrillize(gt: str) -> str:
+    """Build the Cyrillic answer key: Tajik spelling for Farsi, ICU for other languages."""
+    if regex.search(r"\p{Script=Arabic}", gt):
+        return farsi_to_tajik(gt)
+    return lat_to_cyr.transliterate(uroman.romanize_string(gt))
+
 def cyrillization_accuracy(pred: str, gt: str) -> str:
-    romanized_gt = uroman.romanize_string(gt)
-    cyrilicized_gt = lat_to_cyr.transliterate(romanized_gt)
+    cyrilicized_gt = cyrillize(gt)
     pred = normalize_cyrillic(pred)
     cyrilicized_gt = normalize_cyrillic(cyrilicized_gt)
     return 1.0 - (editdistance.eval(pred, cyrilicized_gt) / max(len(pred), len(cyrilicized_gt)))

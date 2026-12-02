@@ -21,7 +21,7 @@ OUT="${OUT:-artifacts/farsi}"
 CACHE_DIR="${CACHE_DIR:-}"
 
 # Changing any setting starts a new run folder, so old results are never mixed in.
-KEY=$(printf '%s|' "$MODEL" "$VAL_CLIPS" "$TEST_CLIPS" "$TRAIN_PAIRS" "$MAX_ATTEMPTS" \
+KEY=$(printf '%s|' "answer_key=ct2_fatg" "$MODEL" "$VAL_CLIPS" "$TEST_CLIPS" "$TRAIN_PAIRS" "$MAX_ATTEMPTS" \
   "$SELECTION" "$TUNE_WITH_PROMPT" "$PROMPT" "$PROMPT_2" | cksum | cut -d' ' -f1)
 RUN="$OUT/${MODEL}_${KEY}"
 SR="$RUN/sr_cyrl_latn.npz"
@@ -31,7 +31,7 @@ mkdir -p "$RUN"
 printf '%s\n' "$RUN" > "$OUT/latest_run.txt"
 printf '%s\n' "model=$MODEL" "val_clips=$VAL_CLIPS" "test_clips=$TEST_CLIPS" \
   "train_pairs=$TRAIN_PAIRS" "max_attempts=$MAX_ATTEMPTS" "selection=$SELECTION" \
-  "tune_with_prompt=$TUNE_WITH_PROMPT" "prompt=$PROMPT" "prompt_2=$PROMPT_2" > "$RUN/settings.txt"
+  "tune_with_prompt=$TUNE_WITH_PROMPT" "answer_key=ct2_fatg" "prompt=$PROMPT" "prompt_2=$PROMPT_2" > "$RUN/settings.txt"
 
 VAL_LIMIT=""; TEST_LIMIT=""
 if [ "$VAL_CLIPS" != all ]; then VAL_LIMIT="--max-eval-files $VAL_CLIPS"; fi

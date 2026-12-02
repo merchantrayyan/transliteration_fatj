@@ -9,6 +9,7 @@ description = "Paper reproduction code for zero-shot transliteration with script
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+  "ctranslate2",
   "cyrtranslit",
   "datasets<4",
   "editdistance",
